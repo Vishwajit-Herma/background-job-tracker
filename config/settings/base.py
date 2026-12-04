@@ -432,6 +432,10 @@ USE_X_FORWARDED_HOST = True
 
 # AI Reliability Assistant (Gemini)
 GEMINI_API_KEY = env.str("GEMINI_API_KEY", default="")
+GEMINI_BASE_URL = (
+    env.str("GEMINI_BASE_URL", default="https://generativelanguage.googleapis.com").strip().rstrip("/")
+    or "https://generativelanguage.googleapis.com"
+)
 GEMINI_MODEL = env.str("GEMINI_MODEL", default="gemini-3.8-flash")
 GEMINI_FALLBACK_MODELS = env.list(
     "GEMINI_FALLBACK_MODELS",

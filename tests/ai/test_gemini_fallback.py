@@ -234,3 +234,39 @@ class TestGeminiModelFallback:
             "gemini-3.7-flash",
             "gemini-3.5-flash",
         ]
+
+    def test_custom_base_url_is_used_and_trailing_slash_stripped(self):
+        """When base_url is provided (e.g. Cloudflare Worker proxy), requests route through it."""
+        provider = GeminiProvider(
+            api_key="fake-key",
+            model="gemini-3.8-flash",
+            fallback_models=["gemini-3.8-flash"],
+            base_url="https://gemini-proxy.example.workers.dev/",
+        )
+
+        mock_resp = make_mock_response(200, json_data=MOCK_SUCCESS_BODY)
+        with patch("requests.post", return_value=mock_resp) as mock_post:
+            result = provider.generate_json("Explain failure")
+
+            assert mock_post.call_count == 1
+            call_url = mock_post.call_args[0][0]
+            assert call_url == (
+                "https://gemini-proxy.example.workers.dev/v1beta/models/gemini-3.8-flash:generateContent?key=fake-key"
+            )
+            assert result["answer"] == "Root cause identified."
+
+    def test_base_url_reads_from_django_settings(self, settings):
+        """GeminiProvider uses settings.GEMINI_BASE_URL when base_url is not passed explicitly."""
+        settings.GEMINI_BASE_URL = "https://custom-proxy.workers.dev"
+        provider = GeminiProvider(
+            api_key="fake-key",
+            model="gemini-3.8-flash",
+            fallback_models=["gemini-3.8-flash"],
+        )
+
+        mock_resp = make_mock_response(200, json_data=MOCK_SUCCESS_BODY)
+        with patch("requests.post", return_value=mock_resp) as mock_post:
+            provider.generate_json("Explain failure")
+
+            call_url = mock_post.call_args[0][0]
+            assert call_url.startswith("https://custom-proxy.workers.dev/v1beta/models/")

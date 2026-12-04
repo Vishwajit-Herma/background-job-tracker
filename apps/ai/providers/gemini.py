@@ -89,6 +89,8 @@ class GeminiProvider(AIProvider):
         "required": ["answer", "confidence", "evidence", "recommendations"],
     }
 
+    DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com"
+
     DEFAULT_FALLBACK_MODELS = [
         "gemini-3.8-flash",
         "gemini-3.7-flash",
@@ -107,8 +109,15 @@ class GeminiProvider(AIProvider):
         cooldown_seconds: int | None = None,
         demand_cooldown_seconds: int | None = None,
         retry_delay: float = 1.5,
+        base_url: str | None = None,
     ) -> None:
         self.api_key = api_key if api_key is not None else getattr(settings, "GEMINI_API_KEY", "")
+        raw_base_url = (
+            base_url
+            if base_url is not None
+            else getattr(settings, "GEMINI_BASE_URL", self.DEFAULT_BASE_URL)
+        )
+        self.base_url = (raw_base_url or self.DEFAULT_BASE_URL).strip().rstrip("/")
         self.model = model or getattr(settings, "GEMINI_MODEL", "gemini-3.8-flash")
         # Fall back to settings, then to a safe default for thinking-capable models.
         if timeout is not None:
@@ -181,7 +190,7 @@ class GeminiProvider(AIProvider):
             (response, is_rate_limited, exception)
         """
         url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            f"{self.base_url}/v1beta/models/{model}:generateContent"
             f"?key={self.api_key}"
         )
         max_retries = 2
